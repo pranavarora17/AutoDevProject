@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AutoDev Intelligence — GitHub Repository Analyzer</title>
+    <meta name="description"
+        content="Analyze GitHub repositories for build feasibility using GitHub API and Docker sandbox execution." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+
+    <!-- ─── Navigation ─────────────────────────────────────── -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-brand">
+            <span class="nav-title">AutoDev Intelligence</span>
+        </div>
+        <div class="nav-links">
+            <a href="#upload-section" class="nav-link active" id="nav-upload">Upload</a>
+            <a href="#dashboard-section" class="nav-link" id="nav-dashboard">Dashboard</a>
+            <a href="#results-section" class="nav-link" id="nav-results">Results</a>
+        </div>
+
+    </nav>
+
+    <!-- ─── Hero / Upload ──────────────────────────────────── -->
+    <header class="hero" id="upload-section">
+        <div class="hero-content">
+            <h1 class="hero-title">GitHub Repository Analyzer<br><span class="gradient-text">&amp; Build Feasibility
+                    Engine</span></h1>
+
+            <!-- Upload Card -->
+            <div class="upload-card" id="upload-card">
+                <div class="upload-zone" id="upload-zone">
+                    <div class="upload-icon">
+                        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                            <rect width="40" height="40" rx="8" fill="#e8eef5" />
+                            <path d="M20 27V17M20 17L16 21M20 17L24 21" stroke="#1c3557" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                            <path d="M13 29h14" stroke="#1c3557" stroke-width="1.5" stroke-linecap="round"
+                                opacity="0.5" />
+                        </svg>
+                    </div>
+                    <div class="upload-text">
+                        <p class="upload-primary">Drop your Excel or CSV file here</p>
+                        <p class="upload-secondary">or <label for="file-input" class="upload-browse">browse to
+                                upload</label></p>
+                        <p class="upload-hint">Supported: .xlsx, .xls, .csv — one GitHub URL per row</p>
+                    </div>
+                    <input type="file" id="file-input" accept=".xlsx,.xls,.csv" hidden />
+                </div>
+                <div class="upload-actions">
+                    <button class="btn btn-primary" id="analyze-btn" disabled>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5">
+                            <circle cx="11" cy="11" r="8" />
+                            <path d="M21 21l-4.35-4.35" />
+                        </svg>
+                        Start Analysis
+                    </button>
+                </div>
+                <div class="upload-file-info" id="upload-file-info" style="display:none;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5">
+                        <polyline points="20,6 9,17 4,12" />
+                    </svg>
+                    <span id="upload-filename"></span>
+                </div>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- ─── Progress (hidden until job starts) ────────────── -->
+    <section id="progress-section" style="display:none;">
+        <div class="progress-section">
+            <div class="progress-card">
+                <div class="progress-header">
+                    <div class="progress-title">
+                        <div class="spinner"></div>
+                        <span id="progress-label">Analyzing repositories…</span>
+                    </div>
+                    <div class="progress-meta" id="progress-meta">0 / 0</div>
+                </div>
+                <div class="progress-bar-wrap">
+                    <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+                </div>
+                <div class="progress-status-list" id="progress-log"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ─── Dashboard ────────────────────────────────────── -->
+    <section class="section" id="dashboard-section" style="display:none;">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Analysis Dashboard</h2>
+                <div class="section-actions">
+                    <button class="btn btn-sm btn-ghost" id="refresh-btn">↺ Refresh</button>
+                    <button class="btn btn-sm btn-outline" id="export-excel-btn">↓ Export Excel</button>
+                    <button class="btn btn-sm btn-outline" id="export-json-btn">↓ Export JSON</button>
+                </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="kpi-grid" id="kpi-grid">
+                <div class="kpi-card kpi-total">
+                    <div class="kpi-icon">Total Repos</div>
+                    <div class="kpi-value" id="kpi-total">0</div>
+                    <div class="kpi-label">Repositories analyzed</div>
+                </div>
+                <div class="kpi-card kpi-buildable">
+                    <div class="kpi-icon">Buildable</div>
+                    <div class="kpi-value" id="kpi-buildable">0</div>
+                    <div class="kpi-label">Build succeeded</div>
+                </div>
+                <div class="kpi-card kpi-fixable">
+                    <div class="kpi-icon">Needs Fixes</div>
+                    <div class="kpi-value" id="kpi-fixable">0</div>
+                    <div class="kpi-label">Buildable with changes</div>
+                </div>
+                <div class="kpi-card kpi-failed">
+                    <div class="kpi-icon">Non-Buildable</div>
+                    <div class="kpi-value" id="kpi-failed">0</div>
+                    <div class="kpi-label">Cannot be built</div>
+                </div>
+                <div class="kpi-card kpi-score">
+                    <div class="kpi-icon">Avg Score</div>
+                    <div class="kpi-value" id="kpi-score">—</div>
+                    <div class="kpi-label">Feasibility score /100</div>
+                </div>
+            </div>
+
+            <!-- Charts Row 1 -->
+            <div class="charts-row">
+                <div class="chart-card" id="chart-feasibility-wrap">
+                    <div class="chart-card-header">
+                        <h3>Feasibility Distribution</h3>
+                        <span class="chart-subtitle">Build status breakdown</span>
+                    </div>
+                    <div class="chart-container"><canvas id="chart-feasibility"></canvas></div>
+                </div>
+                <div class="chart-card" id="chart-category-wrap">
+                    <div class="chart-card-header">
+                        <h3>Category Distribution</h3>
+                        <span class="chart-subtitle">Project types</span>
+                    </div>
+                    <div class="chart-container"><canvas id="chart-category"></canvas></div>
+                </div>
+                <div class="chart-card" id="chart-languages-wrap">
+                    <div class="chart-card-header">
+                        <h3>Top Languages</h3>
+                        <span class="chart-subtitle">Language breakdown</span>
+                    </div>
+                    <div class="chart-container"><canvas id="chart-languages"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Charts Row 2 -->
+            <div class="charts-row charts-row-2">
+                <div class="chart-card chart-wide" id="chart-frameworks-wrap">
+                    <div class="chart-card-header">
+                        <h3>Top Frameworks &amp; Technologies</h3>
+                        <span class="chart-subtitle">Most common stack components across all repos</span>
+                    </div>
+                    <div class="chart-container"><canvas id="chart-frameworks"></canvas></div>
+                </div>
+                <div class="chart-card" id="chart-buildtype-wrap">
+                    <div class="chart-card-header">
+                        <h3>Build Systems</h3>
+                        <span class="chart-subtitle">Detected build tools</span>
+                    </div>
+                    <div class="chart-container"><canvas id="chart-buildtype"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ─── Results Table ─────────────────────────────────── -->
+    <section class="section" id="results-section" style="display:none;">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Repository Results</h2>
+                <div class="section-actions">
+                    <div class="search-wrap">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <circle cx="11" cy="11" r="8" />
+                            <path d="M21 21l-4.35-4.35" />
+                        </svg>
+                        <input type="text" id="search-input" class="search-input" placeholder="Search repositories…" />
+                    </div>
+                    <select id="filter-status" class="filter-select">
+                        <option value="">All Status</option>
+                        <option value="Buildable">Buildable</option>
+                        <option value="Buildable with Fixes">Needs Fixes</option>
+                        <option value="Non-Buildable">Non-Buildable</option>
+                        <option value="Error">Error</option>
+                    </select>
+                    <select id="filter-category" class="filter-select">
+                        <option value="">All Categories</option>
+                        <option value="Frontend">Frontend</option>
+                        <option value="Backend">Backend</option>
+                        <option value="Fullstack">Fullstack</option>
+                        <option value="ML/AI">ML/AI</option>
+                        <option value="Mobile">Mobile</option>
+                        <option value="DevOps">DevOps</option>
+                        <option value="Library">Library</option>
+                    </select>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="results-table" id="results-table">
+                    <thead>
+                        <tr>
+                            <th class="sortable" data-col="full_name">Repository <span class="sort-icon">↕</span></th>
+                            <th class="sortable" data-col="feasibility_status">Status <span class="sort-icon">↕</span>
+                            </th>
+                            <th class="sortable" data-col="feasibility_score">Score <span class="sort-icon">↕</span>
+                            </th>
+                            <th>Category</th>
+                            <th>Tech Stack</th>
+                            <th class="sortable" data-col="stars">Stars <span class="sort-icon">↕</span></th>
+                            <th>Docker</th>
+                            <th>Effort</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-tbody"></tbody>
+                </table>
+            </div>
+            <div class="empty-state" id="empty-state" style="display:none;">
+                <div class="empty-icon">🔍</div>
+                <p>No repositories match your filters.</p>
+            </div>
+            <div class="table-footer" id="table-footer"></div>
+        </div>
+    </section>
+
+    <!-- ─── Repo Detail Modal ────────────────────────────── -->
+    <div class="modal-overlay" id="modal-overlay" style="display:none;">
+        <div class="modal" id="repo-modal">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <h2 id="modal-repo-name">Repository Name</h2>
+                    <a id="modal-repo-url" href="#" target="_blank" rel="noopener" class="modal-repo-link">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6" />
+                            <polyline points="15,3 21,3 21,9" />
+                            <line x1="10" y1="14" x2="21" y2="3" />
+                        </svg>
+                        View on GitHub
+                    </a>
+                </div>
+                <button class="modal-close" id="modal-close">✕</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── Toast Notifications ──────────────────────────── -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="/js/charts.js"></script>
+    <script src="/js/upload.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+
+</html>

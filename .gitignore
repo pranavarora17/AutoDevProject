@@ -1,0 +1,138 @@
+#  AutoDev — .gitignore
+
+# SECRETS & ENVIRONMENT VARIABLES  ← never commit these!
+.env
+.env.*         # keep the example template
+
+# PYTHON
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+backend/venv/
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/
+*.egg
+MANIFEST
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.log
+.pytest_cache/
+pytestdebug.log
+
+# mypy / pyright type-checker caches
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pytype/
+
+# Jupyter notebooks checkpoints
+.ipynb_checkpoints
+
+# RUNTIME OUTPUT — generated files that should not be committed
+backend/results/
+backend/uploads/
+
+# Scratch directory used during development
+scratch/
+
+# Excel / JSON analysis exports (regenerated on each run)
+*.xlsx
+*.json
+
+# Log files
+*.log
+logs/
+
+# DOCKER
+# Temporary docker build contexts and sandbox dirs
+docker_sandbox/
+.docker/
+
+# NODE / JAVASCRIPT (if any tooling is added later)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+dist/
+.next/
+.nuxt/
+.output/
+
+# OS GENERATED FILES
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Linux
+*~
+
+# EDITORS & IDEs
+# VS Code
+.vscode/
+*.code-workspace
+
+# JetBrains (PyCharm, IntelliJ, etc.)
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim / Neovim
+*.swp
+*.swo
+*.swn
+Session.vim
+
+# Emacs
+*~
+\#*\#
+.\#*
+
+# MISCELLANEOUS
+# Byte Order Mark (BOM)
+*.bom
+
+# Compressed files
+*.zip
+*.tar.gz
+*.rar
+*.7z
+
+# Compiled binaries
+*.exe
+*.dll
+*.so
+*.dylib
